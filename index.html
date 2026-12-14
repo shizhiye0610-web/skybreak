@@ -872,5 +872,36 @@ try{if(['en','"en"'].includes(localStorage.getItem('skybreak.lang'))){
  document.getElementById('retry').textContent='Retry'
 }}catch(e){}
 </script>
+<style>
+#weakLink{position:absolute;top:calc(50% + 6.4em);font-weight:600;font-size:14px;color:#a5e2ff;letter-spacing:.04em;min-height:44px;display:flex;align-items:center;justify-content:center;max-width:90%;text-align:center;text-decoration:none;padding:0 12px;border:1px solid #7ec7ee66;background:#102237}
+#weakLink[hidden],#load.done #weakLink{display:none}
+#load:has(#retry:not([hidden])) #weakLink{top:auto;bottom:7%}
+@media(max-height:410px){#weakLink{top:auto;bottom:9px;min-height:35px}}
+</style>
+<script>
+(()=>{
+ const load=document.getElementById('load')
+ const lite=new URLSearchParams(location.search).get('lite')==='1'
+ const en=document.documentElement.lang==='en'
+ const link=document.createElement('a')
+ link.id='weakLink'
+ link.href=lite?'./':'?lite=1'
+ link.textContent=lite?(en?'Try 3D mode':'尝试 3D 模式'):(en?'Slow connection? Try Lite':'加载较慢？切换轻量模式')
+ link.hidden=true
+ load.appendChild(link)
+ const wait=setTimeout(()=>{if(!load.hidden)link.hidden=false},7000)
+ if(!('serviceWorker' in navigator))return
+ const ready=navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).catch(()=>null)
+ const done=async()=>{
+   clearTimeout(wait)
+   const reg=await ready
+   if(!reg?.active)return
+   const mobile=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&Math.min(screen.width,innerWidth)<1100)
+   reg.active.postMessage({action:'warm',lite:!document.getElementById('light').hidden,mobile})
+ }
+ const watch=new MutationObserver(()=>{if(load.hidden){watch.disconnect();done()}})
+ watch.observe(load,{attributes:true,attributeFilter:['hidden']})
+})()
+</script>
 <script src="skybreak-4c550d559bee.js" defer onerror="document.getElementById('loadingText').textContent=document.documentElement.lang==='en'?'Loading interrupted. Check your connection and retry.':'加载中断，请检查网络后重试。'; document.getElementById('retry').hidden=false"></script>
 </body></html>
